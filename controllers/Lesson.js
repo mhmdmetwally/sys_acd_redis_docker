@@ -1,3 +1,5 @@
+const mongoose = require('mongoose');
+
 const AsyncWrapper =require('../middleware/AsyncWrapper');
 
 const Lesson =require('../models/Lesson');
@@ -609,6 +611,64 @@ const getLessons = AsyncWrapper(async (req, res, next) => {
     }
 
 
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const summaryMonth = req.query.month || currentMonth;
+
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(summaryMonth)) {
+        const error = new app_error();
+        error.create(
+            'month must be in YYYY-MM format',
+            400,
+            http_status_text.FAIL
+        );
+        return next(error);
+    }
+
+    const [summaryYear, summaryMonthNumber] = summaryMonth.split('-').map(Number);
+    const summaryStart = new Date(summaryYear, summaryMonthNumber - 1, 1);
+    const summaryEnd = new Date(summaryYear, summaryMonthNumber, 1);
+
+    const summaryFilter = {
+        ...filter,
+        status: 'completed',
+        lesson_date: {
+            $gte: summaryStart,
+            $lt: summaryEnd
+        }
+    };
+
+    for (const field of [
+        'academy_id',
+        'student_assignment',
+        'student_subject',
+        'teacher'
+    ]) {
+        if (summaryFilter[field] && mongoose.Types.ObjectId.isValid(summaryFilter[field])) {
+            summaryFilter[field] = new mongoose.Types.ObjectId(String(summaryFilter[field]));
+        }
+    }
+
+    const monthlySummaryResult = await Lesson.aggregate([
+        {
+            $match: summaryFilter
+        },
+        {
+            $group: {
+                _id: null,
+                lesson_count: { $sum: 1 },
+                total_minutes: {
+                    $sum: { $ifNull: ['$duration_minutes', 0] }
+                }
+            }
+        }
+    ]);
+
+    const monthlySummary = monthlySummaryResult[0] || {
+        lesson_count: 0,
+        total_minutes: 0
+    };
+
     // =========================================
     // Get Lessons
     // =========================================
@@ -647,7 +707,13 @@ const getLessons = AsyncWrapper(async (req, res, next) => {
             http_status_text.SUCCESS,
 
         data: {
-            lessons
+            lessons,
+            monthly_summary: {
+                month: summaryMonth,
+                lesson_count: monthlySummary.lesson_count,
+                total_minutes: monthlySummary.total_minutes,
+                total_hours: Number((monthlySummary.total_minutes / 60).toFixed(2))
+            }
         }
 
     });
@@ -843,3 +909,4 @@ updateLessonStatus,
 
 
 };
+
