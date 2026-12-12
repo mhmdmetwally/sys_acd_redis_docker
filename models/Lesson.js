@@ -159,9 +159,16 @@ LessonSchema.index({
     status: 1
 });
 
+LessonSchema.index({
+    academy_id: 1,
+    status: 1,
+    lesson_date: 1
+});
+
 
 module.exports =
     mongoose.model(
         'Lesson',
         LessonSchema
     );
+

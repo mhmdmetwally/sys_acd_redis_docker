@@ -172,9 +172,33 @@ const getFinancialData = async (
         {
             $group: {
                 _id: { $ifNull: ['$currency', defaultCurrency] },
-                total: { $sum: '$total_amount' },
-                paid: { $sum: '$paid_amount' },
-                remaining: { $sum: '$remaining_amount' },
+                total: {
+                    $sum: {
+                        $cond: [
+                            { $ne: ['$status', 'cancelled'] },
+                            { $ifNull: ['$total_amount', 0] },
+                            0
+                        ]
+                    }
+                },
+                paid: {
+                    $sum: {
+                        $cond: [
+                            { $ne: ['$status', 'cancelled'] },
+                            { $ifNull: ['$paid_amount', 0] },
+                            0
+                        ]
+                    }
+                },
+                remaining: {
+                    $sum: {
+                        $cond: [
+                            { $ne: ['$status', 'cancelled'] },
+                            { $ifNull: ['$remaining_amount', 0] },
+                            0
+                        ]
+                    }
+                },
                 pending: {
                     $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] }
                 },
@@ -198,7 +222,7 @@ const getFinancialData = async (
             $match: {
                 academy_id: academyObjectId,
                 status: { $ne: 'cancelled' },
-                invoice_date: { $gte: startDate, $lte: endDate }
+                billing_month: { $gte: startBillingMonth, $lte: endBillingMonth }
             }
         },
         {
@@ -363,3 +387,4 @@ module.exports = {
     getFinancialData,
     calculateGrowth
 };
+
