@@ -32,7 +32,41 @@ const PaymentAllocationSchema =
                 type: Number,
                 min: 0,
                 default: 1
-            }
+            },
+
+            allocation_history: [{
+                source_amount: {
+                    type: Number,
+                    min: 0.01,
+                    required: true
+                },
+                source_currency: {
+                    type: String,
+                    uppercase: true,
+                    match: /^[A-Z]{3}$/,
+                    required: true
+                },
+                target_amount: {
+                    type: Number,
+                    min: 0.01,
+                    required: true
+                },
+                target_currency: {
+                    type: String,
+                    uppercase: true,
+                    match: /^[A-Z]{3}$/,
+                    required: true
+                },
+                exchange_rate: {
+                    type: Number,
+                    min: 0.0000001,
+                    required: true
+                },
+                allocated_at: {
+                    type: Date,
+                    default: Date.now
+                }
+            }]
         },
 
         {

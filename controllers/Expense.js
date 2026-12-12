@@ -467,7 +467,7 @@ const updateExpense = AsyncWrapper(
 
 
             if (
-                Number.isNaN(amount) ||
+                !Number.isFinite(amount) ||
                 amount <= 0
             ) {
 
@@ -486,6 +486,30 @@ const updateExpense = AsyncWrapper(
 
             expense.amount =
                 amount;
+
+            const exchangeRate =
+                Number(expense.exchange_rate);
+
+            if (
+                !Number.isFinite(exchangeRate) ||
+                exchangeRate <= 0
+            ) {
+                const error =
+                    new app_error();
+
+                error.create(
+                    'expense exchange rate is invalid',
+                    500,
+                    http_status_text.FAIL
+                );
+
+                return next(error);
+            }
+
+            expense.base_amount =
+                Number(
+                    (amount * exchangeRate).toFixed(2)
+                );
 
         }
 

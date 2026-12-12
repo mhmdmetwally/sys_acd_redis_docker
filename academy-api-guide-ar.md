@@ -86,11 +86,11 @@
 | GET | `/invoice/:invoice_id` | academy_admin, supervisor | تفاصيل فاتورة. |
 | DELETE | `/invoice/:invoice_id` | academy_admin | إلغاء فاتورة. |
 | POST | `/payment` | academy_admin, supervisor | تسجيل دفعة. body يدعم `family`, `invoice` عند الدفع المباشر، `amount`, اختياري `currency`, `type` (`invoice_payment` أو `advance`), `method`, `payment_date`, `reference`, `notes`. العملة الافتراضية عملة الأكاديمية؛ تحفظ الدفعة ومقابلها بعملة الأكاديمية. |
-| GET | `/payment` | academy_admin, supervisor | قائمة الدفعات. query يدعم `family`, `invoice`, `type`, `status`؛ راجع التنفيذ للمرشحات الإضافية. |
+| GET | `/payment` | academy_admin, supervisor | قائمة الدفعات. query يدعم `family`, `invoice`, `type`, `status`؛ الرد يضيف `total_paid_by_currency` كإجمالي حسب العملة، و`total_paid_base` مع `total_paid_base_currency` بعملة الأكاديمية. الحقل القديم `total_paid` مؤقت للتوافق ومهمل لأنه قد يجمع عملات مختلفة. |
 | GET | `/payment/monthly` | middleware في المسار | دفعات شهرية. المسار موجود، لكن استدعاء `allowed_tool` فيه لا يمرر أدوارًا صراحةً؛ تأكدوا من سلوكه قبل ربط الواجهة به. |
 | GET | `/payment/:payment_id` | academy_admin, supervisor | تفاصيل دفعة. |
 | GET | `/payment/invoice/:invoice_id` | academy_admin, supervisor | دفعات فاتورة. |
-| POST | `/payment/:payment_id/allocate` | academy_admin, supervisor | توزيع دفعة مقدمة على فاتورة. body: `invoice`, `amount`. |
+| POST | `/payment/:payment_id/allocate` | academy_admin, supervisor | توزيع دفعة مقدمة على فاتورة. `amount` بعملة الدفعة المقدمة؛ `allocation.amount` بعملة الفاتورة، ويحتوي `allocation_history` تفاصيل كل تخصيص: مبلغ وعملة المصدر والهدف وسعر التحويل. |
 | DELETE | `/payment/:payment_id` | academy_admin | إلغاء دفعة. |
 | POST | `/expense` | academy_admin | إنشاء مصروف. body: `category`, `title`, `amount`, اختياري `currency`, `expense_date`, `payment_method`, `reference`, `notes`. |
 | GET | `/expense` | academy_admin, supervisor | قائمة المصروفات. query: `category`, `status`, `from`, `to`. |
