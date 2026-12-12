@@ -812,39 +812,67 @@ const getPayments =
 
 
             // =============================================
-            // Total Payments
+            // =============================================
+            // Payment Totals
             // =============================================
 
-            const totalPaid =
-                payments.reduce(
+            const academy =
+                await Academy.findById(academy_id)
+                    .select('currency');
 
-                    (
-                        total,
-                        payment
-                    ) => {
+            const baseCurrency =
+                normalizeCurrency(academy?.currency);
 
-                        if (
-                            payment.status ===
-                            'completed'
-                        ) {
-
-                            return (
-                                total +
-                                Number(
-                                    payment.amount
-                                )
-                            );
-
-                        }
-
-                        return total;
-
-                    },
-
-                    0
-
+            const completedPayments =
+                payments.filter(
+                    payment =>
+                        payment.status === 'completed'
                 );
 
+            // Deprecated: amounts may use different currencies.
+            const totalPaid =
+                completedPayments.reduce(
+                    (total, payment) =>
+                        total + Number(payment.amount || 0),
+                    0
+                );
+
+            const totalPaidByCurrency = {};
+            let totalPaidBase = 0;
+
+            for (const payment of completedPayments) {
+                const paymentCurrency =
+                    normalizeCurrency(payment.currency, baseCurrency);
+
+                totalPaidByCurrency[paymentCurrency] =
+                    (totalPaidByCurrency[paymentCurrency] || 0) +
+                    Number(payment.amount || 0);
+
+                const hasStoredBaseAmount =
+                    payment.base_amount !== undefined &&
+                    payment.base_amount !== null &&
+                    Number.isFinite(Number(payment.base_amount));
+
+                const sourceCurrency = hasStoredBaseAmount
+                    ? normalizeCurrency(payment.base_currency || payment.currency, baseCurrency)
+                    : paymentCurrency;
+
+                const sourceAmount = hasStoredBaseAmount
+                    ? Number(payment.base_amount)
+                    : Number(payment.amount || 0);
+
+                const conversionRate =
+                    await getExchangeRate(sourceCurrency, baseCurrency);
+
+                totalPaidBase += sourceAmount * conversionRate;
+            }
+
+            const roundedTotalsByCurrency =
+                Object.fromEntries(
+                    Object.entries(totalPaidByCurrency).map(
+                        ([currency, amount]) => [currency, roundMoney(amount)]
+                    )
+                );
 
             return res.status(200).json({
 
@@ -855,10 +883,18 @@ const getPayments =
 
                     payments,
 
+                    // Deprecated: use the explicit currency totals below.
                     total_paid:
-                        roundMoney(
-                            totalPaid
-                        )
+                        roundMoney(totalPaid),
+
+                    total_paid_by_currency:
+                        roundedTotalsByCurrency,
+
+                    total_paid_base:
+                        roundMoney(totalPaidBase),
+
+                    total_paid_base_currency:
+                        baseCurrency
 
                 }
 
@@ -1432,7 +1468,6 @@ const allocateAdvancePayment =
                                 );
 
                             allocation.currency = invoiceCurrency;
-                            allocation.exchange_rate = invoiceExchangeRate;
 
                         }
 
@@ -1454,12 +1489,26 @@ const allocateAdvancePayment =
                                         invoiceCurrency,
 
                                     exchange_rate:
-                                        invoiceExchangeRate
+                                        invoiceExchangeRate,
+
+                                    allocation_history: []
 
                                 });
 
                         }
 
+
+                        allocation.allocation_history =
+                            allocation.allocation_history || [];
+
+                        allocation.allocation_history.push({
+                            source_amount: allocationAmount,
+                            source_currency: paymentCurrency,
+                            target_amount: invoiceAllocationAmount,
+                            target_currency: invoiceCurrency,
+                            exchange_rate: invoiceExchangeRate,
+                            allocated_at: new Date()
+                        });
 
                         await allocation.save({
                             session
@@ -1475,7 +1524,7 @@ const allocateAdvancePayment =
                                 Number(
                                     payment.remaining_amount
                                 ) -
-                                    invoiceAllocationAmount
+                                    allocationAmount
                             );
 
 
@@ -1493,7 +1542,7 @@ const allocateAdvancePayment =
                                 Number(
                                     invoiceDoc.paid_amount
                                 ) +
-                                allocationAmount
+                                invoiceAllocationAmount
                             );
 
 
