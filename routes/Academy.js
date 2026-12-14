@@ -73,7 +73,8 @@ router.patch(
     verify_token,
 
     allowed_tool(
-        user_role.academy_admin
+        user_role.academy_admin,
+        user_role.supervisor
     ),
 
     academy_controller.updateAcademy
