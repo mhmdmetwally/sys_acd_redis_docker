@@ -18,7 +18,7 @@
 | POST | `/academy/login` | Public | دخول مدير الأكاديمية. |
 | POST | `/academy/logout` | academy_admin | تسجيل الخروج. |
 | GET | `/academy/me` | academy_admin | بيانات الأكاديمية الحالية، ومنها العملة. |
-| PATCH | `/academy/me` | academy_admin | تحديث بيانات الأكاديمية. |
+| PATCH | `/academy/me` | academy_admin, supervisor | تحديث بيانات الأكاديمية. body للمدير: `academy_name`, `manager_name`, `manager_phone`, واختياري `currency`؛ المشرف مسموح له بتحديث `currency` فقط (رمز من 3 أحرف مثل `EGP` أو `USD`). يؤثر تغيير العملة على العمليات الجديدة ولا يعيد تحويل السجلات القديمة. |
 | PATCH | `/academy/change-password` | academy_admin | body: `old_password`, `new_password`. |
 | POST | `/academy/supervisor` | academy_admin | إنشاء مشرف. |
 | GET | `/academy/supervisor` | academy_admin | قائمة مشرفي الأكاديمية. |
