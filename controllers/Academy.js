@@ -34,6 +34,12 @@ const bcrypt =
 const { normalizeCurrency } =
     require('../utils/Currency');
 
+const { getAcademyId } =
+    require('../utils/AccessScope');
+
+const user_role =
+    require('../utils/UserRole');
+
 const salt_round =
     Number(process.env.salt_round);
 
@@ -523,14 +529,95 @@ const updateAcademy = AsyncWrapper(
     async (req, res, next) => {
 
         const academy_id =
-            req.user.id;
+            getAcademyId(req);
 
 
         const {
             academy_name,
             manager_name,
-            manager_phone
+            manager_phone,
+            currency
         } = req.body;
+
+
+        const isSupervisor =
+            req.user.role === user_role.supervisor;
+
+
+        if (
+            isSupervisor &&
+            [academy_name, manager_name, manager_phone].some(
+                value => value !== undefined
+            )
+        ) {
+
+            const error =
+                new app_error();
+
+            error.create(
+                'supervisors can only update the academy currency',
+                403,
+                http_status_text.FAIL
+            );
+
+            return next(error);
+        }
+
+
+        if (
+            isSupervisor &&
+            currency === undefined
+        ) {
+
+            const error =
+                new app_error();
+
+            error.create(
+                'currency is required for supervisor updates',
+                400,
+                http_status_text.FAIL
+            );
+
+            return next(error);
+        }
+
+
+        let academyCurrency;
+
+        if (currency !== undefined) {
+
+            if (
+                typeof currency !== 'string' ||
+                !currency.trim()
+            ) {
+
+                const error =
+                    new app_error();
+
+                error.create(
+                    'currency must be a 3-letter currency code',
+                    400,
+                    http_status_text.FAIL
+                );
+
+                return next(error);
+            }
+
+
+            try {
+
+                academyCurrency =
+                    normalizeCurrency(currency);
+
+            }
+
+            catch (error) {
+
+                return next(error);
+
+            }
+
+        }
 
 
         const academy =
@@ -605,6 +692,14 @@ const updateAcademy = AsyncWrapper(
 
             academy.manager_name =
                 manager_name;
+
+        }
+
+
+        if (academyCurrency) {
+
+            academy.currency =
+                academyCurrency;
 
         }
 
