@@ -82,7 +82,7 @@ const getMyAcademies = AsyncWrapper(
                 is_active: true
 
             }).select(
-                'academy_name academy_code is_active'
+                'academy_name academy_code is_active currency'
             );
 
 
