@@ -98,16 +98,7 @@ const getFinancialData = async (
                 totalRevenue: {
                     $sum: { $ifNull: ['$base_amount', '$amount'] }
                 },
-                count: { $sum: 1 },
-                invoicedPaidAmount: {
-                    $sum: {
-                        $cond: [
-                            { $eq: ['$type', 'invoice_payment'] },
-                            { $ifNull: ['$base_amount', '$amount'] },
-                            0
-                        ]
-                    }
-                }
+                count: { $sum: 1 }
             }
         }
     ]);
@@ -230,6 +221,7 @@ const getFinancialData = async (
                 _id: { $ifNull: ['$currency', defaultCurrency] },
                 count: { $sum: 1 },
                 totalAmount: { $sum: '$total_amount' },
+                paidAmount: { $sum: '$paid_amount' },
                 remainingAmount: { $sum: '$remaining_amount' }
             }
         }
@@ -274,10 +266,9 @@ const getFinancialData = async (
     const revenueTotals = await convertGroupedAmounts(
         revenueAgg,
         displayCurrency,
-        ['totalRevenue', 'invoicedPaidAmount']
+        ['totalRevenue']
     );
     const revenue = revenueTotals.totalRevenue;
-    const invoicedPaidAmount = revenueTotals.invoicedPaidAmount;
     const paymentCount = revenueAgg.reduce((sum, item) => sum + item.count, 0);
 
     const expenseGroups = expensesAgg[0]?.total || [];
@@ -357,10 +348,11 @@ const getFinancialData = async (
     const invoiceAmounts = await convertGroupedAmounts(
         invoicesAgg,
         displayCurrency,
-        ['totalAmount', 'remainingAmount']
+        ['totalAmount', 'paidAmount', 'remainingAmount']
     );
     const invoiceCount = invoicesAgg.reduce((sum, item) => sum + item.count, 0);
     const invoicedAmount = invoiceAmounts.totalAmount;
+    const invoicedPaidAmount = invoiceAmounts.paidAmount;
     const invoicedRemainingAmount = invoiceAmounts.remainingAmount;
 
     return {
