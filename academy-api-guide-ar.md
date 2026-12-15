@@ -49,7 +49,7 @@
 | GET | `/teacher/academy-teachers` | academy_admin | معلمو الأكاديمية. |
 | GET | `/teacher/academy-teachers/:teacher_id` | academy_admin | تفاصيل معلم في الأكاديمية. |
 | PATCH | `/teacher/:teacher_id` | academy_admin | تحديث تعيين معلم. |
-| GET | `/supervisor/my-academies` | supervisor | أكاديميات المشرف. |
+| GET | `/supervisor/my-academies` | supervisor | أكاديميات المشرف، ويتضمن كل عنصر `currency` كعملة افتراضية للأكاديمية. |
 | GET | `/supervisor/my-students` | supervisor | طلاب المشرف. |
 | GET | `/supervisor/student/:student_id` | supervisor | تفاصيل طالب للمشرف. |
 | POST | `/family` | academy_admin, supervisor | إنشاء أسرة. |
