@@ -63,6 +63,27 @@ const financial_report_routes =
 
 const app = express();
 
+app.get('/debug-db', (req, res) => {
+    const url = process.env.MONGO_URL;
+
+    try {
+        const parsed = new URL(url);
+
+        res.json({
+            exists: true,
+            hostname: parsed.hostname,
+            database: parsed.pathname,
+            username_exists: !!parsed.username,
+            password_exists: !!parsed.password
+        });
+    } catch {
+        res.status(500).json({
+            exists: !!url,
+            error: 'Invalid URL'
+        });
+    }
+});
+
 
 // =====================================================
 // MongoDB Connection
