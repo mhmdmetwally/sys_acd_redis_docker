@@ -60,9 +60,19 @@ const expense_routes =
 const financial_report_routes =
     require('./routes/FinancialReport');
 
-
 const app = express();
 
+// =====================================================
+// Middleware
+// =====================================================
+
+app.use(cors());
+
+app.use(express.json());
+
+// =====================================================
+
+// Debug endpoint - before MongoDB middleware
 app.get('/debug-db', (req, res) => {
     const url = process.env.MONGO_URL;
 
@@ -74,12 +84,14 @@ app.get('/debug-db', (req, res) => {
             hostname: parsed.hostname,
             database: parsed.pathname,
             username_exists: !!parsed.username,
-            password_exists: !!parsed.password
+            password_exists: !!parsed.password,
+            auth_source: parsed.searchParams.get('authSource')
         });
+
     } catch {
         res.status(500).json({
             exists: !!url,
-            error: 'Invalid URL'
+            valid_url: false
         });
     }
 });
@@ -146,13 +158,6 @@ const connectDB = async () => {
 };
 
 
-// =====================================================
-// Middleware
-// =====================================================
-
-app.use(cors());
-
-app.use(express.json());
 
 
 // =====================================================
