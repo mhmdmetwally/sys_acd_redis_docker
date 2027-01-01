@@ -82,12 +82,12 @@
 |---|---|---|---|
 | POST | `/invoice` | academy_admin, supervisor | إنشاء فاتورة. body: `family`, `billing_month` بصيغة `YYYY-MM`, اختياري `notes`. العملة تُحدد من عملة الأكاديمية؛ لا ترسل `currency` هنا. |
 | GET | `/invoice` | academy_admin, supervisor | قائمة الفواتير. query: اختياري `family`, `billing_month` (`YYYY-MM`), `status`. |
-| GET | `/invoice/monthly-summary?family=<id>&billing_month=YYYY-MM` | academy_admin, supervisor | ملخص فواتير الأسرة للشهر؛ كلا query مطلوبان. |
+| GET | `/invoice/monthly-summary?family=<id>&billing_month=YYYY-MM` | academy_admin, supervisor | ملخص فواتير الأسرة للشهر؛ كلا query مطلوبان. `data.totals_by_currency` يجمع الإجماليات وعدد الفواتير منفصلة حسب العملة. |
 | GET | `/invoice/:invoice_id` | academy_admin, supervisor | تفاصيل فاتورة. |
 | DELETE | `/invoice/:invoice_id` | academy_admin | إلغاء فاتورة. |
 | POST | `/payment` | academy_admin, supervisor | تسجيل دفعة. body يدعم `family`, `invoice` عند الدفع المباشر، `amount`, اختياري `currency`, `type` (`invoice_payment` أو `advance`), `method`, `payment_date`, `reference`, `notes`. العملة الافتراضية عملة الأكاديمية؛ تحفظ الدفعة ومقابلها بعملة الأكاديمية. |
 | GET | `/payment` | academy_admin, supervisor | قائمة الدفعات. query يدعم `family`, `invoice`, `type`, `status`؛ الرد يضيف `total_paid_by_currency` كإجمالي حسب العملة، و`total_paid_base` مع `total_paid_base_currency` بعملة الأكاديمية. الحقل القديم `total_paid` مؤقت للتوافق ومهمل لأنه قد يجمع عملات مختلفة. |
-| GET | `/payment/monthly` | middleware في المسار | دفعات شهرية. المسار موجود، لكن استدعاء `allowed_tool` فيه لا يمرر أدوارًا صراحةً؛ تأكدوا من سلوكه قبل ربط الواجهة به. |
+| GET | `/payment/monthly` | middleware في المسار | دفعات شهرية. `data.invoice_summary_by_currency` و`data.payments.total_paid_by_currency` يفصلان الإجماليات حسب العملة. المسار موجود، لكن استدعاء `allowed_tool` فيه لا يمرر أدوارًا صراحةً؛ تأكدوا من سلوكه قبل ربط الواجهة به. |
 | GET | `/payment/:payment_id` | academy_admin, supervisor | تفاصيل دفعة. |
 | GET | `/payment/invoice/:invoice_id` | academy_admin, supervisor | دفعات فاتورة. |
 | POST | `/payment/:payment_id/allocate` | academy_admin, supervisor | توزيع دفعة مقدمة على فاتورة. `amount` بعملة الدفعة المقدمة؛ `allocation.amount` بعملة الفاتورة، ويحتوي `allocation_history` تفاصيل كل تخصيص: مبلغ وعملة المصدر والهدف وسعر التحويل. |

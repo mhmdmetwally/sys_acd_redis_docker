@@ -50,7 +50,7 @@ const roundMoney = (value) => {
 // academy + family + billing_month
 // =====================================================
 
-const getMonthlyInvoiceTotals = async (
+const getMonthlyInvoiceTotalsByCurrency = async (
     academy_id,
     family,
     billing_month
@@ -70,7 +70,14 @@ const getMonthlyInvoiceTotals = async (
         },
         {
             $group: {
-                _id: null,
+                _id: {
+                    $toUpper: {
+                        $ifNull: [
+                            '$currency',
+                            normalizeCurrency()
+                        ]
+                    }
+                },
                 subtotal_amount: {
                     $sum: '$subtotal_amount'
                 },
@@ -95,26 +102,46 @@ const getMonthlyInvoiceTotals = async (
 
 
     if (!result.length) {
-        return {
-            subtotal_amount: 0,
-            discount_amount: 0,
-            total_amount: 0,
-            paid_amount: 0,
-            remaining_amount: 0,
-            invoice_count: 0
-        };
+        return {};
     }
 
 
-    return {
-        subtotal_amount: roundMoney(result[0].subtotal_amount),
-        discount_amount: roundMoney(result[0].discount_amount),
-        total_amount: roundMoney(result[0].total_amount),
-        paid_amount: roundMoney(result[0].paid_amount),
-        remaining_amount: roundMoney(result[0].remaining_amount),
-        invoice_count: result[0].invoice_count
-    };
+    return Object.fromEntries(
+        result.map((currencyTotals) => [
+            normalizeCurrency(currencyTotals._id),
+            {
+                subtotal_amount: roundMoney(currencyTotals.subtotal_amount),
+                discount_amount: roundMoney(currencyTotals.discount_amount),
+                total_amount: roundMoney(currencyTotals.total_amount),
+                paid_amount: roundMoney(currencyTotals.paid_amount),
+                remaining_amount: roundMoney(currencyTotals.remaining_amount),
+                invoice_count: currencyTotals.invoice_count
+            }
+        ])
+    );
 
+};
+
+const getMonthlyInvoiceTotals = async (
+    academy_id,
+    family,
+    billing_month,
+    currency
+) => {
+    const totalsByCurrency = await getMonthlyInvoiceTotalsByCurrency(
+        academy_id,
+        family,
+        billing_month
+    );
+
+    return totalsByCurrency[normalizeCurrency(currency)] || {
+        subtotal_amount: 0,
+        discount_amount: 0,
+        total_amount: 0,
+        paid_amount: 0,
+        remaining_amount: 0,
+        invoice_count: 0
+    };
 };
 
 
@@ -397,7 +424,8 @@ const createInvoice = AsyncWrapper(
         const previousMonthlyTotals = await getMonthlyInvoiceTotals(
             academy_id,
             family,
-            billing_month
+            billing_month,
+            currency
         );
 
         const familyDiscounts = await FamilyDiscount.find({
@@ -442,7 +470,8 @@ const createInvoice = AsyncWrapper(
         const monthlyTotals = await getMonthlyInvoiceTotals(
             academy_id,
             family,
-            billing_month
+            billing_month,
+            currency
         );
 
         return res.status(201).json({
@@ -563,7 +592,7 @@ const getMonthlyFamilySummary = AsyncWrapper(
             billing_month
         }).sort({ invoice_date: 1 });
 
-        const totals = await getMonthlyInvoiceTotals(
+        const totalsByCurrency = await getMonthlyInvoiceTotalsByCurrency(
             academy_id,
             family,
             billing_month
@@ -579,7 +608,7 @@ const getMonthlyFamilySummary = AsyncWrapper(
                 },
                 billing_month,
                 invoices,
-                totals
+                totals_by_currency: totalsByCurrency
             }
         });
     }
@@ -611,7 +640,8 @@ const getSingleInvoice = AsyncWrapper(
         const monthlyTotals = await getMonthlyInvoiceTotals(
             academy_id,
             invoice.family._id || invoice.family,
-            invoice.billing_month
+            invoice.billing_month,
+            invoice.currency
         );
 
         return res.status(200).json({
@@ -661,7 +691,8 @@ const cancelInvoice = AsyncWrapper(
         const monthlyTotals = await getMonthlyInvoiceTotals(
             academy_id,
             invoice.family,
-            invoice.billing_month
+            invoice.billing_month,
+            invoice.currency
         );
 
         return res.status(200).json({
