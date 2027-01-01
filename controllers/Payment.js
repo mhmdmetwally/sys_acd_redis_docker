@@ -178,7 +178,14 @@ const getMonthlyInvoiceSummary =
                 {
                     $group: {
 
-                        _id: null,
+                        _id: {
+                            $toUpper: {
+                                $ifNull: [
+                                    '$currency',
+                                    normalizeCurrency()
+                                ]
+                            }
+                        },
 
                         invoice_count: {
                             $sum: 1
@@ -217,63 +224,22 @@ const getMonthlyInvoiceSummary =
 
 
         if (!result.length) {
-
-            return {
-
-                invoice_count:
-                    0,
-
-                subtotal_amount:
-                    0,
-
-                discount_amount:
-                    0,
-
-                total_amount:
-                    0,
-
-                paid_amount:
-                    0,
-
-                remaining_amount:
-                    0
-
-            };
-
+            return {};
         }
 
-
-        return {
-
-            invoice_count:
-                result[0].invoice_count,
-
-            subtotal_amount:
-                roundMoney(
-                    result[0].subtotal_amount
-                ),
-
-            discount_amount:
-                roundMoney(
-                    result[0].discount_amount
-                ),
-
-            total_amount:
-                roundMoney(
-                    result[0].total_amount
-                ),
-
-            paid_amount:
-                roundMoney(
-                    result[0].paid_amount
-                ),
-
-            remaining_amount:
-                roundMoney(
-                    result[0].remaining_amount
-                )
-
-        };
+        return Object.fromEntries(
+            result.map((currencyTotals) => [
+                normalizeCurrency(currencyTotals._id),
+                {
+                    invoice_count: currencyTotals.invoice_count,
+                    subtotal_amount: roundMoney(currencyTotals.subtotal_amount),
+                    discount_amount: roundMoney(currencyTotals.discount_amount),
+                    total_amount: roundMoney(currencyTotals.total_amount),
+                    paid_amount: roundMoney(currencyTotals.paid_amount),
+                    remaining_amount: roundMoney(currencyTotals.remaining_amount)
+                }
+            ])
+        );
 
     };
 
@@ -1009,26 +975,20 @@ const getMonthlyFamilyPayments =
                 });
 
 
-            const totalPaid =
-                allocations.reduce(
+            const totalPaidByCurrency = {};
 
-                    (
-                        total,
-                        allocation
-                    ) => {
+            for (const allocation of allocations) {
+                const currency = normalizeCurrency(allocation.currency);
+                totalPaidByCurrency[currency] =
+                    (totalPaidByCurrency[currency] || 0) +
+                    Number(allocation.amount || 0);
+            }
 
-                        return (
-                            total +
-                            Number(
-                                allocation.amount
-                            )
-                        );
-
-                    },
-
-                    0
-
-                );
+            const roundedPaidByCurrency = Object.fromEntries(
+                Object.entries(totalPaidByCurrency).map(
+                    ([currency, amount]) => [currency, roundMoney(amount)]
+                )
+            );
 
 
             // =============================================
@@ -1052,15 +1012,13 @@ const getMonthlyFamilyPayments =
 
                     billing_month,
 
-                    invoice_summary:
+                    invoice_summary_by_currency:
                         invoiceSummary,
 
                     payments: {
 
-                        total_paid:
-                            roundMoney(
-                                totalPaid
-                            )
+                        total_paid_by_currency:
+                            roundedPaidByCurrency
 
                     }
 
